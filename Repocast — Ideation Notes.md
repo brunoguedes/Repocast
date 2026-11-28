@@ -79,27 +79,31 @@ Suggestion heuristic: commit frequency and contributor count from the index step
 
 ## Status against the codebase
 
-The player half of these notes is largely built; the generation half is not started. Checked against `brunoguedes/Repocast` at commit `4506213` on 16 Nov 2026.
+The first slice is built on both sides: Intro and Architecture episodes generate on device and in the cloud, and play as ordinary narrations. The repo does not show whether the backend has been deployed. Checked against `brunoguedes/Repocast` at commit `86ab27b` (16 Nov 2026); the backend's 23 tests and typecheck pass, the iOS tests were not run.
 
 | Idea | In the repo today |
 | --- | --- |
 | Add a public repo or your own | Built: paste a URL or `owner/repo`, or connect a token to list your own, including private ones. |
 | CarPlay playback | Built: Tracks, Playlists and Narrations tabs driving the same player as the phone. |
-| Resume where you left off | Built for narrations only, with a 3-second rewind. Tracks and playlists do not remember position. |
-| Chapter skipping | Partly: in a narration, next/previous jumps between parts. No markers inside a single file. |
-| Repo tour (intro, architecture, modules) | Not built. Files are ticked by hand and each becomes one track. Nothing looks at the repo as a whole. |
-| Describe and critique pairs | Not built. One code prompt, and it only describes. |
-| 15-minute episodes | Not built. Code summaries are capped at about 180 words, roughly a minute. |
-| Eager index, lazy generation, prefetch | Not built. Generation runs in the foreground behind a progress overlay on tapping Generate. |
-| Repo classification | Per file only (code vs Markdown by extension). No repo-level call. |
-| Incremental changes and cadence | Not built. A "changes" track type and prompt exist, but nothing fetches commits or PRs, and a repo stores no last-seen commit. |
-| ElevenLabs and the AWS backend | Not built. Voice is Apple's on-device speech and there is no server. |
+| Resume where you left off | Built for narrations, which now includes tour episodes. Tracks and playlists do not remember position. |
+| Chapter skipping | Built for tour episodes: one part per script section, so next/previous jumps between sections. No markers inside a single file. |
+| Repo tour (intro, architecture, modules) | Intro and Architecture built, on device and in the cloud. Module episodes not built. |
+| Describe and critique pairs | Not built. |
+| 15-minute episodes | Built in the cloud: intro capped at 900 words (about 6 minutes), architecture at 2,000 (about 14). On device, material over 3,000 characters is condensed first, so episodes are shorter. |
+| Eager index, lazy generation, prefetch | Index on add and generate on tap are built. Prefetch of the next episode is not. |
+| Repo classification | Built: codebase, documents or mixed, from one shared rule with test cases run by both the app and the backend, and a user override. |
+| Incremental changes and cadence | Not built: the only episode types are intro and architecture. A repo now stores its last indexed commit. |
+| ElevenLabs and the AWS backend | Built: SST on AWS, Claude on Bedrock for scripts, ElevenLabs for audio, narration package to S3, plus a local runner (`npm run tour`). Public repos only. Cloud voice runs only in Debug and TestFlight builds. |
+| Paid tier and quota | Quota built: 60 generation minutes per user per month. The paid gate is not: access is an email allowlist, with no StoreKit subscription or server-side transaction check. |
 
 ### Things to decide or fix
 
-- **The backend changes the privacy story.** The App Store copy and privacy page promise that everything runs on device with no servers in the middle. Sending repo contents to Lambda, a cloud model and ElevenLabs means rewriting both, and private repos would need their contents or token to pass through the server.
-- **Narration packages are the natural backend output.** The app already plays a folder of MP3 parts with a playlist and transcripts as one timeline, with resume, in CarPlay. If the backend emits that package, the only new app-side piece is downloading it instead of picking it from Files.
-- **The docs are out of step with the code.** The README says the app voices merges and open PRs, which is not implemented. `CLAUDE.md` still lists summarisation and playlists as future phases, though both are in the code.
+- **Listening test.** Run the local tour on Repocast and judge the architecture episode: it is the test of whether the backend is worth it.
+- **Deploy a stage and go end to end from TestFlight.** Needs the Apple Services ID, the secrets and `ios/Config/Backend.xcconfig`. Confirm the default model ID (`anthropic.claude-opus-5`) is enabled in the Bedrock account.
+- **Build the paid gate.** StoreKit subscription plus a server-side transaction check. Cloud voice cannot ship to the App Store until then, and the App Privacy answers change when it does.
+- **Commit `backend/package-lock.json`.** The backend has no lockfile, so installs and deploys can resolve different dependency versions.
+- **Pick the next episode type.** Module episodes, the critique track, incremental changes and prefetch are all unbuilt.
+- Resolved since the first check: the privacy split is decided (free on device, cloud opt-in), the narration package is the backend output, and the README and `CLAUDE.md` were rewritten.
 
 ## Decision: free on-device, paid cloud
 
